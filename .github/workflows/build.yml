@@ -18,8 +18,24 @@ jobs:
           Start-Process -FilePath ".\wdksetup.exe" -ArgumentList "/features + /q /norestart" -Wait
           Remove-Item "wdksetup.exe"
 
-      - name: Build KMDF Driver
-        run: msbuild VirtualHid.vcxproj /p:Configuration=Release /p:Platform=x64
+      - name: Find WDK Path & Build KMDF Driver
+        shell: pwsh
+        run: |
+          $kitsRoot = "C:\Program Files (x86)\Windows Kits\10"
+          $wdkVer = (Get-ChildItem "$kitsRoot\Include" -Directory | Where-Object { Test-Path "$($_.FullName)\km\ntddk.h" } | Sort-Object Name -Descending | Select-Object -First 1).Name
+          if (-not $wdkVer) {
+            Write-Error "ntddk.h not found in $kitsRoot\Include"
+            exit 1
+          }
+          Write-Host "Found WDK Version: $wdkVer"
+
+          $inc = "$kitsRoot\Include\$wdkVer\km;$kitsRoot\Include\$wdkVer\shared;$kitsRoot\Include\wdf\kmdf\1.15"
+          $lib = "$kitsRoot\Lib\$wdkVer\km\x64;$kitsRoot\Lib\wdf\kmdf\x64\1.15"
+
+          msbuild VirtualHid.vcxproj /p:Configuration=Release /p:Platform=x64 `
+            /p:IncludePath="$inc" `
+            /p:LibraryPath="$lib" `
+            /p:WDKContentRoot="$kitsRoot"
 
       - name: Upload Driver Artifact
         uses: actions/upload-artifact@v4
