@@ -1,0 +1,52 @@
+[Version]
+Signature="$WINDOWS NT$"
+Class=HIDClass
+ClassGuid={745a17a0-74d3-11d0-b6fe-00a0c90f57da}
+Provider=%ManufacturerName%
+DriverVer=12/18/2026,1.0.0.0
+CatalogFile=VirtualHid.cat
+PnpLockdown=1
+
+[DestinationDirs]
+DefaultDestDir = 12
+
+[SourceDisksNames]
+1 = %DiskName%,,,""
+
+[SourceDisksFiles]
+VirtualHid.sys = 1,,
+
+[Manufacturer]
+%ManufacturerName%=Standard,NTamd64
+
+[Standard.NTamd64]
+%DeviceName%=VirtualHid_Device, Root\VirtualHid16C00804
+
+[VirtualHid_Device.NT]
+CopyFiles=Drivers_Dir
+
+[Drivers_Dir]
+VirtualHid.sys
+
+[VirtualHid_Device.NT.Services]
+AddService = VirtualHid,%SPSVCINST_ASSOCSERVICE%, VirtualHid_Service_Inst
+
+[VirtualHid_Service_Inst]
+DisplayName    = %ServiceName%
+ServiceType    = 1
+StartType      = 3
+ErrorControl   = 1
+ServiceBinary  = %12%\VirtualHid.sys
+
+[VirtualHid_Device.NT.HW]
+AddReg = VirtualHid_AddReg
+
+[VirtualHid_AddReg]
+HKR,,"LowerFilters",0x00010008,"vhf"
+
+[Strings]
+SPSVCINST_ASSOCSERVICE = 0x00000002
+ManufacturerName = "CustomHID"
+DiskName = "VirtualHid Installation Disk"
+DeviceName = "Virtual HID Relay (16C0:0804)"
+ServiceName = "VirtualHid Relay Service"
