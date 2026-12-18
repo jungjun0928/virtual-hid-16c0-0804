@@ -29,8 +29,8 @@ jobs:
           }
           Write-Host "Found WDK Version: $wdkVer"
 
-          $inc = "$kitsRoot\Include\$wdkVer\km;$kitsRoot\Include\$wdkVer\shared;$kitsRoot\Include\wdf\kmdf\1.15"
-          $lib = "$kitsRoot\Lib\$wdkVer\km\x64;$kitsRoot\Lib\wdf\kmdf\x64\1.15"
+          $inc = "$kitsRoot\Include\$wdkVer\km%3B$kitsRoot\Include\$wdkVer\shared%3B$kitsRoot\Include\wdf\kmdf\1.15"
+          $lib = "$kitsRoot\Lib\$wdkVer\km\x64%3B$kitsRoot\Lib\wdf\kmdf\x64\1.15"
 
           msbuild VirtualHid.vcxproj /p:Configuration=Release /p:Platform=x64 `
             /p:IncludePath="$inc" `
