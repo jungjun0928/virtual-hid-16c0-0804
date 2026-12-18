@@ -1,4 +1,3 @@
-C
 #include <ntddk.h>
 #include <wdf.h>
 #include <vhf.h>
