@@ -44,6 +44,12 @@ AddReg = VirtualHid_AddReg
 [VirtualHid_AddReg]
 HKR,,"LowerFilters",0x00010008,"vhf"
 
+[VirtualHid_Device.NT.Wdf]
+KmdfService = VirtualHid, VirtualHid_wdfsect
+
+[VirtualHid_wdfsect]
+KmdfLibraryVersion = 1.15
+
 [Strings]
 SPSVCINST_ASSOCSERVICE = 0x00000002
 ManufacturerName = "CustomHID"
