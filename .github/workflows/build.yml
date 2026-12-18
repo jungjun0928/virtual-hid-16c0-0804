@@ -11,6 +11,13 @@ jobs:
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
 
+      - name: Install WDK
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://go.microsoft.com/fwlink/?linkid=2249371" -OutFile "wdksetup.exe"
+          Start-Process -FilePath ".\wdksetup.exe" -ArgumentList "/features + /q /norestart" -Wait
+          Remove-Item "wdksetup.exe"
+
       - name: Build KMDF Driver
         run: msbuild VirtualHid.vcxproj /p:Configuration=Release /p:Platform=x64
 
