@@ -23,16 +23,17 @@
     <ConfigurationType>Driver</ConfigurationType>
     <DriverType>KMDF</DriverType>
     <DriverTargetPlatform>Universal</DriverTargetPlatform>
+    <TargetExt>.sys</TargetExt>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props"/>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile>
       <PreprocessorDefinitions>_AMD64_;AMD64;KMDF_VERSION_MAJOR=1;KMDF_VERSION_MINOR=15;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <BufferSecurityCheck>false</BufferSecurityCheck>
     </ClCompile>
     <Link>
-      <AdditionalDependencies>%(AdditionalDependencies);vhfkm.lib;ntoskrnl.lib;hal.lib;wdfldr.lib;wdfdriverentry.lib</AdditionalDependencies>
+      <AdditionalDependencies>vhfkm.lib;ntoskrnl.lib;hal.lib;wdfldr.lib;wdfdriverentry.lib</AdditionalDependencies>
+      <IgnoreAllDefaultLibraries>true</IgnoreAllDefaultLibraries>
       <SubSystem>Native</SubSystem>
       <Driver>Driver</Driver>
       <EntryPointSymbol>FxDriverEntry</EntryPointSymbol>
