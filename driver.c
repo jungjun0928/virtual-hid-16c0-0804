@@ -115,3 +115,5 @@ DriverEntry(
         WDF_NO_OBJECT_ATTRIBUTES,
         &config,
         WDF_NO_HANDLE
+    );
+}
