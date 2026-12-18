@@ -36,25 +36,50 @@ jobs:
             /p:IncludePath="$inc" `
             /p:LibraryPath="$lib" `
             /p:WDKContentRoot="$kitsRoot"
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "MSBuild failed with exit code $LASTEXITCODE"
+            exit $LASTEXITCODE
+          }
 
-      - name: Collect Driver Files
+      - name: Collect, Generate Catalog & Test-Sign Driver
         shell: pwsh
         run: |
-          Write-Host "=== 생성된 빌드 파일 목록 ==="
-          Get-ChildItem -Recurse -File -Include *.sys,*.dll,*.exe,*.cat,*.pdb,*.obj,*.inf | Select-Object FullName, Length | Format-Table -AutoSize
+          $kitsRoot = "C:\Program Files (x86)\Windows Kits\10"
+          $sysFile = Get-ChildItem -Recurse -File -Filter "*.sys" | Where-Object { $_.DirectoryName -notmatch '\\dist$' } | Select-Object -First 1
+          if (-not $sysFile) {
+            Write-Error "NO .sys FILE GENERATED!"
+            exit 1
+          }
 
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Get-ChildItem -Recurse -File -Include *.sys,*.cat,*.pdb | Where-Object { $_.DirectoryName -notmatch '\\dist$' } | Copy-Item -Destination dist -Force
-          if (Test-Path "VirtualHid.inf") {
-            Copy-Item "VirtualHid.inf" -Destination dist -Force
+          Copy-Item $sysFile.FullName -Destination "dist\VirtualHid.sys" -Force
+          Copy-Item "VirtualHid.inf" -Destination "dist\VirtualHid.inf" -Force
+
+          $inf2cat = Get-ChildItem "$kitsRoot\bin" -Filter "Inf2Cat.exe" -Recurse | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+          $signtool = Get-ChildItem "$kitsRoot\bin" -Filter "signtool.exe" -Recurse | Where-Object { $_.FullName -match '\\x64\\' } | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $inf2cat -or -not $signtool) {
+            Write-Error "Inf2Cat.exe or signtool.exe not found under $kitsRoot\bin"
+            exit 1
           }
+
+          $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=VirtualHidTest" -CertStoreLocation "Cert:\CurrentUser\My"
+          $pfxPwd = ConvertTo-SecureString -String "vhf-temp-pass" -Force -AsPlainText
+          Export-PfxCertificate -Cert $cert -FilePath "VirtualHidTest.pfx" -Password $pfxPwd | Out-Null
+          Export-Certificate -Cert $cert -FilePath "dist\VirtualHidTest.cer" | Out-Null
+
+          & $signtool sign /v /fd SHA256 /f "VirtualHidTest.pfx" /p "vhf-temp-pass" "dist\VirtualHid.sys"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          & $inf2cat /driver:"$PWD\dist" /os:10_X64
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          & $signtool sign /v /fd SHA256 /f "VirtualHidTest.pfx" /p "vhf-temp-pass" "dist\VirtualHid.cat"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          Remove-Item "VirtualHidTest.pfx" -Force
 
           Write-Host "=== dist 폴더 내용 ==="
           Get-ChildItem -Path dist | Select-Object Name, Length | Format-Table -AutoSize
-
-          if (-not (Get-ChildItem -Path dist -Filter *.sys)) {
-            Write-Warning "NO .sys FILE GENERATED! Check the file list and MSBuild log above."
-          }
 
       - name: Upload Driver Artifact
         uses: actions/upload-artifact@v4
