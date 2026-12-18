@@ -12,7 +12,7 @@ jobs:
         uses: microsoft/setup-msbuild@v2
 
       - name: Build KMDF Driver
-        run: msbuild VirtualHid.sln /p:Configuration=Release /p:Platform=x64
+        run: msbuild VirtualHid.vcxproj /p:Configuration=Release /p:Platform=x64
 
       - name: Upload Driver Artifact
         uses: actions/upload-artifact@v4
