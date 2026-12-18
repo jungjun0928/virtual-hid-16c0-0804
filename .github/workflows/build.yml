@@ -37,8 +37,27 @@ jobs:
             /p:LibraryPath="$lib" `
             /p:WDKContentRoot="$kitsRoot"
 
+      - name: Collect Driver Files
+        shell: pwsh
+        run: |
+          Write-Host "=== 생성된 빌드 파일 목록 ==="
+          Get-ChildItem -Recurse -File -Include *.sys,*.dll,*.exe,*.cat,*.pdb,*.obj,*.inf | Select-Object FullName, Length | Format-Table -AutoSize
+
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Get-ChildItem -Recurse -File -Include *.sys,*.cat,*.pdb | Where-Object { $_.DirectoryName -notmatch '\\dist$' } | Copy-Item -Destination dist -Force
+          if (Test-Path "VirtualHid.inf") {
+            Copy-Item "VirtualHid.inf" -Destination dist -Force
+          }
+
+          Write-Host "=== dist 폴더 내용 ==="
+          Get-ChildItem -Path dist | Select-Object Name, Length | Format-Table -AutoSize
+
+          if (-not (Get-ChildItem -Path dist -Filter *.sys)) {
+            Write-Warning "NO .sys FILE GENERATED! Check the file list and MSBuild log above."
+          }
+
       - name: Upload Driver Artifact
         uses: actions/upload-artifact@v4
         with:
           name: VirtualHid-16C0-0804-x64
-          path: x64/Release/
+          path: dist/
